@@ -7,11 +7,22 @@ LINE = "Sell 5 food-truck live-location + pre-order pages at $100 = $500 in 72h,
 EXPECTED_CHARS = 987
 def build_entry():
     return LINE
+REQUIRED_MARKERS = ("$500 in 72h", "$0 spent", "WhatsApp checkout",
+                    "pay only when it works", "Cash App/Zelle $100")
+def check_markers(entry):
+    missing = [m for m in REQUIRED_MARKERS if m not in entry]
+    if missing:
+        raise ValueError(f"entry missing markers: {missing}")
+    if entry.count("$100") < 4:
+        raise ValueError("price anchor $100 must repeat through the playbook")
+    return entry
 def validate(entry):
     if not entry.strip(): raise ValueError("entry is blank")
     if "\n" in entry: raise ValueError("entry must be a single line")
     if len(entry) != EXPECTED_CHARS: raise ValueError(f"entry is {len(entry)} chars, want {EXPECTED_CHARS}")
-    return entry
+    if not entry.isascii(): raise ValueError("entry must stay plain ASCII")
+    if entry != entry.strip(): raise ValueError("entry must not pad its edges")
+    return check_markers(entry)
 def write_entry(entry, out_dir="/output"):
     os.makedirs(out_dir, exist_ok=True)
     path = os.path.join(out_dir, "entry.txt")
